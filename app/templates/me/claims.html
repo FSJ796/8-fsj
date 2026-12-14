@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import claim_badge with context %}
+{% block title %}我的申请 · 校园失物招领{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h2 style="font-size:18px">我的申请</h2>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('items.list_items') }}">去找东西</a>
+</div>
+
+<div class="flex mt16" style="gap:6px">
+  <a class="btn btn-sm {{ 'btn-primary' if not status else 'btn-ghost' }}" href="{{ url_for('me.claims') }}">全部</a>
+  {% for key, label in CLAIM_STATUS.items() %}
+    <a class="btn btn-sm {{ 'btn-primary' if status == key else 'btn-ghost' }}"
+       href="{{ url_for('me.claims', status=key) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if claims %}
+  <div class="card mt16 table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>物品</th><th>我的说明</th><th style="width:90px">状态</th>
+          <th style="width:150px">提交时间</th><th style="width:150px">处理</th><th style="width:110px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for claim in claims %}
+          <tr>
+            <td>
+              <a href="{{ url_for('items.detail', item_id=claim['item_id']) }}">{{ claim['item_title'] }}</a>
+            </td>
+            <td class="small">{{ claim['message'] }}</td>
+            <td>{{ claim_badge(claim['status']) }}</td>
+            <td class="small muted">{{ claim['created_at']|dt }}</td>
+            <td class="small muted">
+              {{ claim['handled_at']|dt or '—' }}
+              {% if claim['handler_name'] %}<br>{{ claim['handler_name'] }}{% endif %}
+            </td>
+            <td>
+              {% if claim['status'] == 'pending' %}
+                <form class="inline" method="post"
+                      action="{{ url_for('claims.handle', claim_id=claim['id'], action='cancel') }}">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost btn-sm" type="submit">撤回</button>
+                </form>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty mt16">
+    <div class="big">📮</div>
+    <p>还没有提交过认领申请。</p>
+    <a class="btn btn-primary btn-sm mt10" href="{{ url_for('items.list_items') }}">浏览信息</a>
+  </div>
+{% endif %}
+{% endblock %}

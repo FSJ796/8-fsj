@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑信息' if mode == 'edit' else '发布信息' }} · 校园失物招领{% endblock %}
+{% block main_class %}container-narrow{% endblock %}
+{% block content %}
+<h2 style="font-size:18px">{{ '编辑信息' if mode == 'edit' else '发布信息' }}</h2>
+<p class="hint">发布后可在「我的发布」里编辑或关闭结单。</p>
+
+<form class="card pad mt16" method="post" enctype="multipart/form-data"
+      action="{{ url_for('items.edit', item_id=item['id']) if mode == 'edit' else url_for('items.create') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+  <div class="segmented" style="margin-bottom:14px">
+    <label>
+      <input type="radio" name="kind" value="lost" {{ 'checked' if form.get('kind') == 'lost' }}>
+      <span>我丢了东西 · 寻物启事</span>
+    </label>
+    <label>
+      <input type="radio" name="kind" value="found" {{ 'checked' if form.get('kind') != 'lost' }}>
+      <span>我捡到东西 · 招领启事</span>
+    </label>
+  </div>
+
+  <div class="formgrid">
+    <div class="full">
+      <label class="lbl" for="title">标题 *</label>
+      <input class="input" id="title" name="title" maxlength="50" value="{{ form.get('title', '') }}"
+             placeholder="一句话说清楚，例如：寻找黑色雨伞，伞柄有刻字">
+      <div class="hint">4–50 个字</div>
+    </div>
+    <div>
+      <label class="lbl" for="category">分类 *</label>
+      <select class="input" id="category" name="category">
+        {% for category in CATEGORIES %}
+          <option value="{{ category }}" {{ 'selected' if form.get('category') == category }}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="lbl" for="campus">校区 *</label>
+      <select class="input" id="campus" name="campus">
+        {% for campus in CAMPUSES %}
+          <option value="{{ campus }}" {{ 'selected' if form.get('campus') == campus }}>{{ campus }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="lbl" for="place">地点 *</label>
+      <input class="input" id="place" name="place" maxlength="40" value="{{ form.get('place', '') }}"
+             placeholder="如：图书馆 3F 自习区">
+    </div>
+    <div>
+      <label class="lbl" for="happened_at">发生日期 *</label>
+      <input class="input" id="happened_at" type="date" name="happened_at"
+             value="{{ form.get('happened_at') or today }}">
+      <div class="hint">不能晚于今天</div>
+    </div>
+    <div class="full">
+      <label class="lbl" for="description">详细描述 *</label>
+      <textarea class="input" id="description" name="description" maxlength="500"
+                placeholder="物品特征、丢/捡的经过、是否已交前台等，不少于 10 字">{{ form.get('description', '') }}</textarea>
+    </div>
+    <div class="full">
+      <label class="lbl" for="contact">联系方式 *</label>
+      <input class="input" id="contact" name="contact" maxlength="50" value="{{ form.get('contact', '') }}"
+             placeholder="手机号或微信号（仅登录用户可见）">
+    </div>
+    <div class="full">
+      <label class="lbl" for="image">图片（可选）</label>
+      <input class="input" id="image" type="file" name="image" accept="image/*">
+      <div class="hint">支持 png / jpg / jpeg / gif / webp，单文件不超过 4MB</div>
+      {% if mode == 'edit' and item['image_path'] %}
+        <img class="mt10" style="max-height:150px;border-radius:10px"
+             src="{{ url_for('static', filename=item['image_path']) }}" alt="当前图片">
+        <div class="hint">不选择新图片则保留原图</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="flex mt16">
+    <button class="btn btn-primary" type="submit">{{ '保存修改' if mode == 'edit' else '发布' }}</button>
+    <a class="btn btn-ghost"
+       href="{{ url_for('items.detail', item_id=item['id']) if mode == 'edit' else url_for('items.list_items') }}">取消</a>
+  </div>
+</form>
+{% endblock %}

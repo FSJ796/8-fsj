@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, pagination with context %}
+{% block title %}全部信息 · 校园失物招领{% endblock %}
+{% block content %}
+<form class="card pad" method="get" action="{{ url_for('items.list_items') }}">
+  <div class="filters">
+    <input class="input wide" type="search" name="q" value="{{ filters.q }}" placeholder="搜标题、描述或地点">
+    <select class="select" name="kind">
+      <option value="">全部类型</option>
+      {% for key, label in KINDS.items() %}
+        <option value="{{ key }}" {{ 'selected' if filters.kind == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="category">
+      <option value="">全部分类</option>
+      {% for category in CATEGORIES %}
+        <option value="{{ category }}" {{ 'selected' if filters.category == category }}>{{ category }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="campus">
+      <option value="">全部校区</option>
+      {% for campus in CAMPUSES %}
+        <option value="{{ campus }}" {{ 'selected' if filters.campus == campus }}>{{ campus }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="status">
+      <option value="">全部状态</option>
+      {% for key, label in ITEM_STATUS.items() %}
+        {% if key != 'removed' or (g.user and g.user['role'] == 'admin') %}
+          <option value="{{ key }}" {{ 'selected' if filters.status == key }}>{{ label }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+    <div class="flex" style="gap:8px;grid-column:span 2">
+      <input class="input" type="date" name="date_from" value="{{ filters.date_from }}" title="发生日期起">
+      <input class="input" type="date" name="date_to" value="{{ filters.date_to }}" title="发生日期止">
+    </div>
+    <select class="select" name="sort">
+      <option value="newest" {{ 'selected' if filters.sort != 'oldest' }}>最新发布</option>
+      <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>最早发布</option>
+    </select>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">筛选</button>
+      <a class="btn btn-ghost" href="{{ url_for('items.list_items') }}">重置</a>
+    </div>
+  </div>
+</form>
+
+<div class="flex between mt16" style="margin-bottom:10px">
+  <span class="small muted">命中 <b style="color:var(--ink)">{{ total }}</b> 条 · 第 {{ page }} / {{ total_pages }} 页</span>
+</div>
+
+{% if items %}
+  <div class="grid">
+    {% for item in items %}{{ item_card(item) }}{% endfor %}
+  </div>
+  {{ pagination(page, total_pages, 'items.list_items', base_args) }}
+{% else %}
+  <div class="card empty">
+    <div class="big">🔍</div>
+    <p>没有符合条件的记录，试试减少筛选条件。</p>
+    <a class="btn btn-ghost btn-sm mt10" href="{{ url_for('items.list_items') }}">清空筛选</a>
+  </div>
+{% endif %}
+{% endblock %}

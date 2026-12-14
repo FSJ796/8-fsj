@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card with context %}
+{% block title %}校园失物招领 · 首页{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>丢了别慌，捡了别藏</h1>
+  <p>按分类、校区、时间组合检索；认领走审批，每一步都有操作人和时间。</p>
+  <form class="searchbar" method="get" action="{{ url_for('items.list_items') }}">
+    <input class="input" type="search" name="q" placeholder="搜物品名、地点或描述，例如：图书馆 耳机">
+    <select class="select" name="kind">
+      <option value="">全部类型</option>
+      {% for key, label in KINDS.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="campus">
+      <option value="">全部校区</option>
+      {% for campus in CAMPUSES %}
+        <option value="{{ campus }}">{{ campus }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">检索</button>
+  </form>
+</section>
+
+<div class="statrow mt16">
+  <div class="stat"><div class="k">累计发布</div><div class="v">{{ summary.total }} <small>条</small></div></div>
+  <div class="stat"><div class="k">进行中</div><div class="v">{{ summary.open }} <small>条</small></div></div>
+  <div class="stat"><div class="k">已归还</div><div class="v">{{ summary.returned }} <small>条</small></div></div>
+  <div class="stat"><div class="k">找回率</div><div class="v">{{ summary.rate }}<small>%</small></div></div>
+</div>
+
+<div class="flex between mt24" style="margin-bottom:10px">
+  <h2 style="font-size:15px">最新信息</h2>
+  <a class="small" href="{{ url_for('items.list_items') }}">查看全部 →</a>
+</div>
+
+{% if items %}
+  <div class="grid">
+    {% for item in items %}{{ item_card(item) }}{% endfor %}
+  </div>
+{% else %}
+  <div class="card empty">
+    <div class="big">🧭</div>
+    <p>还没有发布记录，来做第一个发布的人。</p>
+    <a class="btn btn-primary btn-sm mt10" href="{{ url_for('items.create') }}">发布信息</a>
+  </div>
+{% endif %}
+{% endblock %}

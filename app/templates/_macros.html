@@ -1,0 +1,55 @@
+{% macro status_badge(status) -%}
+<span class="st {{ STATUS_CLASS.get(status, '') }}">{{ ITEM_STATUS.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro kind_tag(kind) -%}
+<span class="tag tag-{{ kind }}">{{ KINDS.get(kind, kind) }}</span>
+{%- endmacro %}
+
+{% macro claim_badge(status) -%}
+{% set cls = {'pending': 'st-reserved', 'approved': 'st-returned', 'rejected': 'st-removed', 'cancelled': 'st-closed'} %}
+<span class="st {{ cls.get(status, '') }}">{{ CLAIM_STATUS.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro report_badge(status) -%}
+{% set cls = {'pending': 'st-reserved', 'removed': 'st-removed', 'dismissed': 'st-closed'} %}
+<span class="st {{ cls.get(status, '') }}">{{ REPORT_STATUS.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro item_card(item) %}
+<article class="item">
+  <a class="thumb" href="{{ url_for('items.detail', item_id=item['id']) }}">
+    {% if item['image_path'] %}
+      <img src="{{ url_for('static', filename=item['image_path']) }}" alt="{{ item['title'] }}">
+    {% else %}
+      {{ CATEGORY_ICON.get(item['category'], '📦') }}
+    {% endif %}
+  </a>
+  <div class="body">
+    <div class="flex" style="gap:6px">{{ kind_tag(item['kind']) }}{{ status_badge(item['status']) }}</div>
+    <h3><a href="{{ url_for('items.detail', item_id=item['id']) }}">{{ item['title'] }}</a></h3>
+    <div class="meta">{{ item['campus'] }} · {{ item['place'] }}</div>
+    <div class="meta">{{ item['happened_at'] }} · {{ item['category'] }}</div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro pagination(page, total_pages, endpoint, base_args) %}
+{% if total_pages > 1 %}
+<nav class="pagination">
+  {% if page > 1 %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for(endpoint, page=page - 1, **base_args) }}">上一页</a>
+  {% endif %}
+  {% for p in range(1, total_pages + 1) %}
+    {% if p == page %}
+      <span class="btn btn-sm cur">{{ p }}</span>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for(endpoint, page=p, **base_args) }}">{{ p }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if page < total_pages %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for(endpoint, page=page + 1, **base_args) }}">下一页</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

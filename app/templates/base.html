@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园失物招领{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{{ url_for('items.index') }}"><span class="dot">失</span>校园失物招领</a>
+    <nav class="nav">
+      <a href="{{ url_for('items.index') }}" class="{{ 'on' if request.endpoint == 'items.index' }}">首页</a>
+      <a href="{{ url_for('items.list_items') }}" class="{{ 'on' if request.endpoint in ('items.list_items', 'items.detail') }}">全部信息</a>
+      <a href="{{ url_for('stats.index') }}" class="{{ 'on' if request.endpoint == 'stats.index' }}">数据看板</a>
+      {% if g.user %}
+        <a href="{{ url_for('me.items') }}" class="{{ 'on' if request.endpoint == 'me.items' }}">我的发布</a>
+        <a href="{{ url_for('me.claims') }}" class="{{ 'on' if request.endpoint == 'me.claims' }}">我的申请</a>
+      {% endif %}
+      {% if g.user and g.user['role'] == 'admin' %}
+        <a href="{{ url_for('admin.review') }}" class="{{ 'on' if request.endpoint == 'admin.review' }}">审核台</a>
+      {% endif %}
+    </nav>
+    <div class="spacer"></div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('items.create') }}">发布信息</a>
+    {% if g.user %}
+      <span class="userchip"><span class="avatar">{{ g.user['name'][0] }}</span>{{ g.user['name'] }}</span>
+      <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">退出</button>
+      </form>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">登录</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">注册</a>
+    {% endif %}
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-wrap">
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main class="{% block main_class %}container{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">校园失物招领系统 · 六阶段交付 · 数据来自本地 SQLite</footer>
+</body>
+</html>

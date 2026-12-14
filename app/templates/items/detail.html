@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, kind_tag, claim_badge with context %}
+{% block title %}{{ item['title'] }} · 校园失物招领{% endblock %}
+{% block content %}
+<div class="detail">
+  <div>
+    <div class="card pad">
+      <div class="flex" style="gap:8px">
+        {{ kind_tag(item['kind']) }}
+        {{ status_badge(item['status']) }}
+        <span class="tag">{{ item['category'] }}</span>
+      </div>
+      <h2 style="font-size:19px;margin-top:10px">{{ item['title'] }}</h2>
+
+      {% if item['image_path'] %}
+        <img class="mt16" style="border-radius:12px;width:100%;max-height:340px;object-fit:cover"
+             src="{{ url_for('static', filename=item['image_path']) }}" alt="{{ item['title'] }}">
+      {% endif %}
+
+      <div class="mt16">
+        <div class="field"><span class="k">校区</span><span>{{ item['campus'] }}</span></div>
+        <div class="field"><span class="k">地点</span><span>{{ item['place'] }}</span></div>
+        <div class="field"><span class="k">发生时间</span><span>{{ item['happened_at'] }}</span></div>
+        <div class="field"><span class="k">发布者</span><span>{{ item['owner_name'] }} · {{ item['created_at']|dt }}</span></div>
+        <div class="field">
+          <span class="k">联系方式</span>
+          <span>
+            {% if g.user %}{{ item['contact'] }}{% else %}<span class="muted">登录后可见</span>{% endif %}
+          </span>
+        </div>
+        <div class="field-block">
+          <div class="k muted small">描述</div>
+          <p style="white-space:pre-wrap;margin-top:4px">{{ item['description'] }}</p>
+        </div>
+      </div>
+
+      <div class="flex mt16" style="gap:8px">
+        {% if is_owner and item['status'] == 'open' %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('items.edit', item_id=item['id']) }}">编辑</a>
+        {% endif %}
+        {% if (is_owner or is_admin) and item['status'] in ('open', 'reserved') %}
+          <form class="inline" method="post" action="{{ url_for('items.close', item_id=item['id']) }}"
+                onsubmit="return confirm('确认关闭结单？关闭后不再接受认领申请。')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">关闭结单</button>
+          </form>
+        {% endif %}
+        {% if (is_owner or is_admin) and item['status'] == 'removed' %}
+          <span class="st st-removed">已被管理员下架</span>
+        {% endif %}
+      </div>
+
+      {% if g.user and not is_owner %}
+        <details class="mt16">
+          <summary class="small muted" style="cursor:pointer">举报这条信息</summary>
+          <form class="mt10" method="post" action="{{ url_for('items.report', item_id=item['id']) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <select class="input" name="reason">
+              {% for reason in REPORT_REASONS %}
+                <option value="{{ reason }}">{{ reason }}</option>
+              {% endfor %}
+            </select>
+            <input class="input mt6" name="detail" maxlength="200" placeholder="补充说明（可选）">
+            <button class="btn btn-danger btn-sm mt10" type="submit">提交举报</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card pad">
+      <h3 style="font-size:14px">流转记录</h3>
+      <div class="steps">
+        <div class="step">
+          <span class="b ok">1</span>
+          <div><b>发布</b> · {{ item['owner_name'] }}<br>{{ item['created_at']|dt }}</div>
+        </div>
+        <div class="line"></div>
+        {% if item['status'] == 'reserved' %}
+          <div class="step"><span class="b now">2</span><div><b>待交接</b> · 等待发布者审批申请</div></div>
+          <div class="line"></div>
+          <div class="step"><span class="b">3</span><div>归还完成</div></div>
+        {% elif item['status'] == 'returned' %}
+          <div class="step"><span class="b ok">2</span><div><b>待交接</b> · 申请已通过</div></div>
+          <div class="line"></div>
+          <div class="step"><span class="b ok">3</span><div><b>已归还</b> · {{ item['updated_at']|dt }}</div></div>
+        {% elif item['status'] == 'closed' %}
+          <div class="step"><span class="b">2</span><div>未产生认领</div></div>
+          <div class="line"></div>
+          <div class="step"><span class="b">3</span><div><b>已关闭</b> · {{ item['updated_at']|dt }}，不再接受申请</div></div>
+        {% elif item['status'] == 'removed' %}
+          <div class="step"><span class="b">2</span><div>未产生认领</div></div>
+          <div class="line"></div>
+          <div class="step"><span class="b">3</span><div><b>已下架</b> · {{ item['updated_at']|dt }}</div></div>
+        {% else %}
+          <div class="step"><span class="b">2</span><div>等待认领申请</div></div>
+          <div class="line"></div>
+          <div class="step"><span class="b">3</span><div>归还完成</div></div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not g.user %}
+      <div class="card pad mt16">
+        <h3 style="font-size:14px">认领 / 提供线索</h3>
+        <p class="small muted mt6">登录后即可提交申请，发布者审批通过后完成归还。</p>
+        <a class="btn btn-primary btn-sm mt10" href="{{ url_for('auth.login', next=request.path) }}">去登录</a>
+      </div>
+    {% elif can_apply %}
+      <div class="card pad mt16">
+        <h3 style="font-size:14px">申请认领 / 提供线索</h3>
+        <p class="hint">写清物品特征，发布者审批通过后物品标记为「已归还」。</p>
+        <form class="mt10" method="post" action="{{ url_for('claims.create', item_id=item['id']) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="lbl" for="message">认领说明</label>
+          <textarea class="input" id="message" name="message" maxlength="300"
+                    placeholder="例如：充电盒背面有圆形贴纸痕，左耳有细微划痕"></textarea>
+          <label class="lbl mt10" for="contact">联系方式</label>
+          <input class="input" id="contact" name="contact" maxlength="50" placeholder="手机 / 微信">
+          <button class="btn btn-primary btn-block mt10" type="submit">提交申请</button>
+        </form>
+      </div>
+    {% elif my_claim %}
+      <div class="card pad mt16">
+        <div class="flex between">
+          <h3 style="font-size:14px">我的申请</h3>
+          {{ claim_badge(my_claim['status']) }}
+        </div>
+        <p class="small muted mt6">{{ my_claim['message'] }}</p>
+        <p class="hint">提交于 {{ my_claim['created_at']|dt }}{% if my_claim['handle_note'] %} · 处理意见：{{ my_claim['handle_note'] }}{% endif %}</p>
+        {% if my_claim['status'] == 'pending' %}
+          <form class="mt10" method="post" action="{{ url_for('claims.handle', claim_id=my_claim['id'], action='cancel') }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">撤回申请</button>
+          </form>
+        {% endif %}
+      </div>
+    {% elif item['status'] not in ('open', 'reserved') and not is_owner %}
+      <div class="card pad mt16">
+        <h3 style="font-size:14px">暂不接受申请</h3>
+        <p class="small muted mt6">该信息当前状态为「{{ ITEM_STATUS.get(item['status'], item['status']) }}」。</p>
+      </div>
+    {% endif %}
+
+    {% if is_owner or is_admin %}
+      <div class="card pad mt16">
+        <div class="flex between">
+          <h3 style="font-size:14px">收到的申请</h3>
+          <span class="tag">{{ claims|length }} 条</span>
+        </div>
+        {% if claims %}
+          {% for claim in claims %}
+            <div class="applybox">
+              <div class="flex between">
+                <b>{{ claim['applicant_name'] }}</b>
+                {{ claim_badge(claim['status']) }}
+              </div>
+              <p class="small mt6">{{ claim['message'] }}</p>
+              <p class="hint">{{ claim['contact'] }} · 提交于 {{ claim['created_at']|dt }}
+                {% if claim['handle_note'] %} · 处理意见：{{ claim['handle_note'] }}{% endif %}</p>
+              {% if claim['status'] == 'pending' %}
+                <form class="approve-form" method="post" action="{{ url_for('claims.handle', claim_id=claim['id'], action='approve') }}"
+                      onsubmit="return confirm('确认通过该申请？物品将标记为已归还。')">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <input class="input" name="note" maxlength="100" placeholder="审批意见（可选）">
+                  <button class="btn btn-primary btn-sm" type="submit">通过并标记归还</button>
+                </form>
+                <form class="approve-form" method="post" action="{{ url_for('claims.handle', claim_id=claim['id'], action='reject') }}">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <input class="input" name="note" maxlength="100" placeholder="驳回理由（可选）">
+                  <button class="btn btn-ghost btn-sm" type="submit">驳回</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="small muted mt10">还没有收到申请。</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

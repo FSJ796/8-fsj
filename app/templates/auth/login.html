@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}登录 · 校园失物招领{% endblock %}
+{% block main_class %}container-auth{% endblock %}
+{% block content %}
+<div class="card pad">
+  <h2 style="font-size:18px">登录</h2>
+  <p class="hint">演示账号：管理员 admin / admin123，学生 2024001 / 123456</p>
+  <form class="mt16" method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="lbl" for="student_no">学号 / 账号</label>
+    <input class="input" id="student_no" name="student_no" value="{{ form.get('student_no', '') }}" required>
+    <label class="lbl mt10" for="password">密码</label>
+    <input class="input" id="password" type="password" name="password" required>
+    <button class="btn btn-primary btn-block mt16" type="submit">登录</button>
+  </form>
+  <p class="small muted mt16">还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a></p>
+</div>
+{% endblock %}

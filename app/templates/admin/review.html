@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, report_badge, claim_badge with context %}
+{% block title %}审核台 · 校园失物招领{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h2 style="font-size:18px">审核台</h2>
+  <span class="tag">待处理举报 {{ reports|length }} 条</span>
+</div>
+
+<div class="card mt16">
+  <div class="pad" style="padding-bottom:0">
+    <div class="tabs2">
+      <a class="{{ 'on' if tab == 'reports' }}" href="{{ url_for('admin.review', tab='reports') }}">举报处理 {{ reports|length }}</a>
+      <a class="{{ 'on' if tab == 'items' }}" href="{{ url_for('admin.review', tab='items') }}">物品管理 {{ items|length }}</a>
+      <a class="{{ 'on' if tab == 'users' }}" href="{{ url_for('admin.review', tab='users') }}">用户管理 {{ users|length }}</a>
+    </div>
+  </div>
+
+  {% if tab == 'reports' %}
+    {% if reports %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:52px">ID</th><th>被举报物品</th><th style="width:90px">理由</th>
+              <th style="width:86px">举报人</th><th style="width:130px">时间</th><th style="width:300px">处置</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for report in reports %}
+              <tr>
+                <td>#{{ report['id'] }}</td>
+                <td>
+                  <a href="{{ url_for('items.detail', item_id=report['item_id']) }}">{{ report['item_title'] }}</a>
+                  <div class="hint">{{ report['category'] }} · {{ report['campus'] }} · {{ status_badge(report['item_status']) }}</div>
+                  {% if report['detail'] %}<div class="hint">举报说明：{{ report['detail'] }}</div>{% endif %}
+                </td>
+                <td class="small">{{ report['reason'] }}</td>
+                <td class="small">{{ report['reporter_name'] }}</td>
+                <td class="small muted">{{ report['created_at']|dt }}</td>
+                <td>
+                  <form class="row-form" method="post" action="{{ url_for('admin.handle_report', report_id=report['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input class="input" name="note" maxlength="100" placeholder="处置意见（必填）" required>
+                    <button class="btn btn-primary btn-sm" name="action" value="remove" type="submit">下架</button>
+                    <button class="btn btn-ghost btn-sm" name="action" value="dismiss" type="submit">驳回</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><div class="big">✅</div><p>暂无待处理举报。</p></div>
+    {% endif %}
+  {% elif tab == 'items' %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:52px">ID</th><th>标题</th><th style="width:92px">状态</th>
+            <th style="width:80px">发布者</th><th style="width:140px">发布时间</th><th style="width:260px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in items %}
+            <tr>
+              <td>#{{ row['id'] }}</td>
+              <td><a href="{{ url_for('items.detail', item_id=row['id']) }}">{{ row['title'] }}</a>
+                <div class="hint">{{ row['category'] }} · {{ row['campus'] }}</div>
+              </td>
+              <td>{{ status_badge(row['status']) }}</td>
+              <td class="small">{{ row['owner_name'] }}</td>
+              <td class="small muted">{{ row['created_at']|dt }}</td>
+              <td>
+                {% if row['status'] == 'removed' %}
+                  <form class="inline" method="post" action="{{ url_for('admin.restore_item', item_id=row['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <button class="btn btn-ghost btn-sm" type="submit">恢复</button>
+                  </form>
+                {% else %}
+                  <form class="row-form" method="post" action="{{ url_for('admin.remove_item', item_id=row['id']) }}"
+                        onsubmit="return confirm('确认下架该物品？')">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input class="input" name="note" maxlength="100" placeholder="下架原因（可选）">
+                    <button class="btn btn-danger btn-sm" type="submit">下架</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:52px">ID</th><th style="width:110px">学号</th><th>姓名</th>
+            <th style="width:80px">角色</th><th style="width:80px">状态</th>
+            <th style="width:80px">发布数</th><th style="width:140px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in users %}
+            <tr>
+              <td>#{{ row['id'] }}</td>
+              <td>{{ row['student_no'] }}</td>
+              <td>{{ row['name'] }}</td>
+              <td><span class="tag">{{ '管理员' if row['role'] == 'admin' else '学生' }}</span></td>
+              <td>
+                <span class="st {{ 'st-removed' if row['status'] == 'banned' else 'st-returned' }}">
+                  {{ '已封禁' if row['status'] == 'banned' else '正常' }}
+                </span>
+              </td>
+              <td class="small">{{ row['item_count'] }}</td>
+              <td>
+                {% if row['id'] == g.user['id'] %}
+                  <span class="small muted">当前账号</span>
+                {% else %}
+                  <form class="inline" method="post" action="{{ url_for('admin.toggle_user', user_id=row['id']) }}"
+                        onsubmit="return confirm('确认变更该用户状态？')">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    {% if row['status'] == 'banned' %}
+                      <button class="btn btn-ghost btn-sm" name="action" value="unban" type="submit">解封</button>
+                    {% else %}
+                      <button class="btn btn-danger btn-sm" name="action" value="ban" type="submit">封禁</button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<div class="detail mt16">
+  <div class="card pad">
+    <h3 style="font-size:14px">近期操作日志</h3>
+    {% if audit %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:70px">时间</th><th style="width:80px">操作人</th><th style="width:140px">动作</th><th>明细</th></tr></thead>
+          <tbody>
+            {% for log in audit %}
+              <tr>
+                <td class="small muted">{{ log['created_at']|dt }}</td>
+                <td class="small">{{ log['actor_name'] or '系统' }}</td>
+                <td class="small"><code>{{ log['action'] }}</code></td>
+                <td class="small muted">{{ log['detail'] }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small muted mt10">暂无日志。</p>
+    {% endif %}
+  </div>
+
+  <div class="card pad">
+    <h3 style="font-size:14px">已处理举报</h3>
+    {% if handled_reports %}
+      {% for report in handled_reports %}
+        <div class="applybox">
+          <div class="flex between">
+            <b class="small">{{ report['item_title'] }}</b>
+            {{ report_badge(report['status']) }}
+          </div>
+          <p class="hint">{{ report['reason'] }} · {{ report['handle_note'] or '无意见' }} · {{ report['handled_at']|dt }}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="small muted mt10">暂无已处理记录。</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

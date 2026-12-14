@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}数据看板 · 校园失物招领{% endblock %}
+{% block content %}
+<h2 style="font-size:18px">平台数据看板</h2>
+<p class="hint">找回率口径：已归还 /（累计发布 − 已下架）；分布与趋势均不含已下架记录。</p>
+
+<div class="statrow mt16">
+  <div class="stat"><div class="k">累计发布</div><div class="v">{{ summary.total }} <small>条</small></div></div>
+  <div class="stat"><div class="k">已归还</div><div class="v">{{ summary.returned }} <small>条</small></div></div>
+  <div class="stat"><div class="k">找回率</div><div class="v">{{ summary.rate }}<small>%</small></div></div>
+  <div class="stat"><div class="k">待处理举报</div><div class="v">{{ summary.pending_reports }} <small>条</small></div></div>
+</div>
+
+<div class="detail mt16">
+  <div class="card pad">
+    <div class="flex between">
+      <h3 style="font-size:14px">近 14 天发布趋势</h3>
+      <span class="hint">单位：条 / 天</span>
+    </div>
+    <div class="chart">
+      {% for point in trend %}
+        <div class="bar" style="height:{{ point.height }}%" title="{{ point.label }} 发布 {{ point.count }} 条">
+          <span>{{ point.count }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="axis">
+      {% for point in trend %}<span>{{ point.label }}</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card pad">
+    <h3 style="font-size:14px">状态构成</h3>
+    <div class="donut-wrap">
+      <div class="donut" style="background:conic-gradient({{ gradient }})"></div>
+      <div class="donut-center">{{ summary.total }}</div>
+    </div>
+    <div class="legend">
+      {% for segment in segments %}
+        <span><i style="background:{{ segment.color }}"></i>{{ segment.label }} {{ segment.count }} 条 · {{ segment.pct }}%</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="detail mt16">
+  <div class="card pad">
+    <h3 style="font-size:14px">分类分布</h3>
+    {% if categories %}
+      <div class="rank">
+        {% for row in categories %}
+          <div class="row">
+            <span>{{ row.label }}</span>
+            <div class="track"><i style="width:{{ row.pct }}%"></i></div>
+            <span>{{ row.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted mt10">暂无数据。</p>
+    {% endif %}
+  </div>
+  <div class="card pad">
+    <h3 style="font-size:14px">校区分布</h3>
+    {% if campuses %}
+      <div class="rank">
+        {% for row in campuses %}
+          <div class="row">
+            <span>{{ row.label }}</span>
+            <div class="track"><i style="width:{{ row.pct }}%"></i></div>
+            <span>{{ row.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted mt10">暂无数据。</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card pad mt16">
+  <div class="flex between">
+    <h3 style="font-size:14px">状态说明</h3>
+    <span class="hint">进行中 {{ summary.open }} · 待交接 {{ summary.reserved }} · 已归还 {{ summary.returned }} · 已下架 {{ summary.removed }}</span>
+  </div>
+  <p class="small muted mt10">「待交接」表示已有认领申请等待发布者审批；「已归还」为终态；「已下架」由管理员或举报处置产生，不计入找回率分母。</p>
+</div>
+{% endblock %}
